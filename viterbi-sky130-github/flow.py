@@ -51,7 +51,7 @@ def stop_run_workers(run):
         time.sleep(delay)
 
 
-def execute(command, cwd, logfile, timeout_seconds, env, run):
+def execute(command, cwd, logfile, timeout_seconds, env, run, error_log=None):
     print(f"Log: {logfile}", flush=True)
     with logfile.open("w", encoding="utf-8") as output:
         process = subprocess.Popen(
@@ -62,7 +62,7 @@ def execute(command, cwd, logfile, timeout_seconds, env, run):
         try:
             result = process.wait(timeout=timeout_seconds)
         except subprocess.TimeoutExpired:
-            raise SystemExit(f"Command timed out after {timeout_seconds}s. See {logfile}")
+            raise SystemExit(f"Command timed out after {timeout_seconds}s. See {error_log or logfile}")
         finally:
             if os.name == "posix":
                 stop_posix_group(process.pid)
@@ -72,7 +72,7 @@ def execute(command, cwd, logfile, timeout_seconds, env, run):
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
             process.wait()
     if result:
-        raise SystemExit(f"Tool exited {result}. See {logfile}")
+        raise SystemExit(f"Tool exited {result}. See {error_log or logfile}")
 
 
 def simulate(simulator, project, run, profile, timeout_seconds, env):
@@ -143,7 +143,7 @@ def main():
     # Keep output outside the flow directory until run_flow.sh creates it.
     console = run.with_suffix(".console.log")
     try:
-        execute(command, project, console, args.timeout, env, run)
+        execute(command, project, console, args.timeout, env, run, run / "logs" / "console.log")
     finally:
         if (run / "logs").is_dir() and console.exists():
             console.rename(run / "logs" / "console.log")
@@ -152,7 +152,14 @@ def main():
         print(f"Status: {json.loads((run / 'status.json').read_text())['state']}")
 
 
+def interrupt(signum, _frame):
+    raise SystemExit(128 + signum)
+
+
 if __name__ == "__main__":
+    if os.name == "posix":
+        signal.signal(signal.SIGTERM, interrupt)
+        signal.signal(signal.SIGHUP, interrupt)
     try:
         main()
     except KeyboardInterrupt:

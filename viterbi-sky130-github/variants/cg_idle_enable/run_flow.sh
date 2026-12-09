@@ -343,7 +343,7 @@ cell_area=opt001_number(r"^"+re.escape(design)+r"\s+\d+\s+([-+\d.eE]+)",cell_tex
 frequency=configuration["frequency_target_MHz"]
 goal_checks={"frequency_min":frequency>configuration["min_frequency_MHz"],"die_area":die_area is not None and die_area<configuration["max_die_area_um2"],"power":power_mw is not None and power_mw<configuration["max_power_mw"]}
 if not goal_checks["frequency_min"]:goal_issues.append("Frequency below minimum")
-if core_area is not None and not goal_checks["core_area"]:goal_issues.append("Core area exceeds "+str(configuration["max_die_area_um2"])+" um2: "+str(core_area))
+if not goal_checks["die_area"]:goal_issues.append("Die area must be below "+str(configuration["max_die_area_um2"])+" um2")
 if power_mw is not None and not goal_checks["power"]:goal_issues.append("Power exceeds "+str(configuration["max_power_mw"])+" mW: "+str(power_mw))
 ppa={"frequency_target_MHz":frequency,"core_area_um2":core_area,"die_area_um2":die_area,"cell_area_um2":cell_area,"total_power_mw":power_mw,"constraints":goal_checks,"constraints_met":all(goal_checks.values()),"power_basis":"SS 1.62 V/125 C estimate; syn_max TT dataset VCD"}
 issues.extend(goal_issues)

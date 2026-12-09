@@ -1,0 +1,4 @@
+// Full DUT instrumentation; no exclusions/refinements.
+set_expr_scoring -all
+set_branch_scoring
+set_statement_scoring

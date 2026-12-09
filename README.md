@@ -7,6 +7,8 @@
 
 ---
 
+[Gói flow SKY130 và hướng dẫn chạy](viterbi-sky130-github/README.md) tập hợp 16 cấu hình Verilog, testbench, script QuestaSim/Xcelium, Tcl Genus/Innovus và lệnh demo post-route.
+
 ## Mục Lục
 
 1. [Giới Thiệu Dự Án](#1-giới-thiệu-dự-án)

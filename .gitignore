@@ -1,0 +1,12 @@
+# Local simulation and implementation work
+/.sim_work/
+/runs/
+/work/
+/xcelium.d/
+/INCA_libs/
+/modelsim.ini
+/transcript
+/vsim.wlf
+__pycache__/
+*.pyc
+/.env

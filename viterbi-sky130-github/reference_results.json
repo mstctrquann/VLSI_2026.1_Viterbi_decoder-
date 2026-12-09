@@ -1,0 +1,296 @@
+{
+  "ver5_compact": {
+    "die_area_um2": 6740.7296,
+    "target_frequency_mhz": 200.80321285140562,
+    "power_mw": 0.79333281,
+    "switching_mw": 0.32137517,
+    "timing": {
+      "setup": {
+        "wns_ns": 0.357,
+        "tns_ns": 0.0
+      },
+      "hold": {
+        "wns_ns": 0.057,
+        "tns_ns": 0.0
+      }
+    },
+    "reported_issues": [
+      "drc report not confirmed clean",
+      "connectivity report not confirmed clean"
+    ],
+    "historical_flow_status": "FAILED"
+  },
+  "ver5_compact_pins": {
+    "die_area_um2": 6740.7296,
+    "target_frequency_mhz": 200.80321285140562,
+    "power_mw": 0.78611128,
+    "switching_mw": 0.31088594,
+    "timing": {
+      "setup": {
+        "wns_ns": 0.353,
+        "tns_ns": 0.0
+      },
+      "hold": {
+        "wns_ns": 0.049,
+        "tns_ns": 0.0
+      }
+    },
+    "reported_issues": [],
+    "historical_flow_status": "PASS"
+  },
+  "acs_select_add": {
+    "die_area_um2": 6817.3288,
+    "target_frequency_mhz": 200.80321285140562,
+    "power_mw": 0.73437585,
+    "switching_mw": 0.28300169,
+    "timing": {
+      "setup": {
+        "wns_ns": 0.347,
+        "tns_ns": 0.0
+      },
+      "hold": {
+        "wns_ns": 0.076,
+        "tns_ns": 0.0
+      }
+    },
+    "reported_issues": [],
+    "historical_flow_status": "PASS"
+  },
+  "acs_shared_carry": {
+    "die_area_um2": 7008.8268,
+    "target_frequency_mhz": 200.80321285140562,
+    "power_mw": 0.75904344,
+    "switching_mw": 0.2993283,
+    "timing": {
+      "setup": {
+        "wns_ns": 0.057,
+        "tns_ns": 0.0
+      },
+      "hold": {
+        "wns_ns": 0.021,
+        "tns_ns": 0.0
+      }
+    },
+    "reported_issues": [
+      "DUT coverage not 100%: condition",
+      "DUT coverage not 100%: expression"
+    ],
+    "historical_flow_status": "FAILED"
+  },
+  "cg_controller": {
+    "die_area_um2": 6893.928,
+    "target_frequency_mhz": 200.80321285140562,
+    "power_mw": 0.77029935,
+    "switching_mw": 0.30261512,
+    "timing": {
+      "setup": {
+        "wns_ns": 0.035,
+        "tns_ns": 0.0
+      },
+      "hold": {
+        "wns_ns": 0.082,
+        "tns_ns": 0.0
+      }
+    },
+    "reported_issues": [],
+    "historical_flow_status": "PASS"
+  },
+  "cg_idle_compact": {
+    "die_area_um2": 6893.928,
+    "target_frequency_mhz": 200.80321285140562,
+    "power_mw": 0.76753773,
+    "switching_mw": 0.29714939,
+    "timing": {
+      "setup": {
+        "wns_ns": 0.028,
+        "tns_ns": 0.0
+      },
+      "hold": {
+        "wns_ns": 0.05,
+        "tns_ns": 0.0
+      }
+    },
+    "reported_issues": [],
+    "historical_flow_status": "PASS"
+  },
+  "cg_idle_enable": {
+    "die_area_um2": 7035.7,
+    "target_frequency_mhz": 200.80321285140562,
+    "power_mw": 0.7846947,
+    "switching_mw": 0.31683711,
+    "timing": {
+      "setup": {
+        "wns_ns": 0.0,
+        "tns_ns": 0.0
+      },
+      "hold": {
+        "wns_ns": 0.066,
+        "tns_ns": 0.0
+      }
+    },
+    "reported_issues": [],
+    "historical_flow_status": "PASS"
+  },
+  "cg_infer": {
+    "die_area_um2": 6817.3288,
+    "target_frequency_mhz": 200.80321285140562,
+    "power_mw": 0.73437585,
+    "switching_mw": 0.28300169,
+    "timing": {
+      "setup": {
+        "wns_ns": 0.347,
+        "tns_ns": 0.0
+      },
+      "hold": {
+        "wns_ns": 0.076,
+        "tns_ns": 0.0
+      }
+    },
+    "reported_issues": [],
+    "historical_flow_status": "PASS"
+  },
+  "energy_density84": {
+    "die_area_um2": 6893.928,
+    "target_frequency_mhz": 200.80321285140562,
+    "power_mw": 0.7356109,
+    "switching_mw": 0.28330294,
+    "timing": {
+      "setup": {
+        "wns_ns": 0.259,
+        "tns_ns": 0.0
+      },
+      "hold": {
+        "wns_ns": 0.054,
+        "tns_ns": 0.0
+      }
+    },
+    "reported_issues": [],
+    "historical_flow_status": "PASS"
+  },
+  "energy_skew": {
+    "die_area_um2": 6893.928,
+    "target_frequency_mhz": 200.80321285140562,
+    "power_mw": 0.7356109,
+    "switching_mw": 0.28330294,
+    "timing": {
+      "setup": {
+        "wns_ns": 0.259,
+        "tns_ns": 0.0
+      },
+      "hold": {
+        "wns_ns": 0.054,
+        "tns_ns": 0.0
+      }
+    },
+    "reported_issues": [],
+    "historical_flow_status": "PASS"
+  },
+  "pmu_bmu_gate": {
+    "die_area_um2": 6625.8308,
+    "target_frequency_mhz": 200.80321285140562,
+    "power_mw": 0.73638866,
+    "switching_mw": 0.28580769,
+    "timing": {
+      "setup": {
+        "wns_ns": 0.249,
+        "tns_ns": 0.0
+      },
+      "hold": {
+        "wns_ns": 0.079,
+        "tns_ns": 0.0
+      }
+    },
+    "reported_issues": [],
+    "historical_flow_status": "PASS"
+  },
+  "pmu_data_mask": {
+    "die_area_um2": 6855.6284,
+    "target_frequency_mhz": 200.80321285140562,
+    "power_mw": 0.7478691,
+    "switching_mw": 0.2897968,
+    "timing": {
+      "setup": {
+        "wns_ns": 0.051,
+        "tns_ns": 0.0
+      },
+      "hold": {
+        "wns_ns": 0.093,
+        "tns_ns": 0.0
+      }
+    },
+    "reported_issues": [],
+    "historical_flow_status": "PASS"
+  },
+  "pmu_gate": {
+    "die_area_um2": 6702.43,
+    "target_frequency_mhz": 200.80321285140562,
+    "power_mw": 0.76688106,
+    "switching_mw": 0.30433157,
+    "timing": {
+      "setup": {
+        "wns_ns": 0.283,
+        "tns_ns": 0.0
+      },
+      "hold": {
+        "wns_ns": 0.075,
+        "tns_ns": 0.0
+      }
+    },
+    "reported_issues": [],
+    "historical_flow_status": "PASS"
+  },
+  "spread": {
+    "die_area_um2": 6817.3288,
+    "target_frequency_mhz": 200.80321285140562,
+    "power_mw": 0.73437585,
+    "switching_mw": 0.28300169,
+    "timing": {
+      "setup": {
+        "wns_ns": 0.347,
+        "tns_ns": 0.0
+      },
+      "hold": {
+        "wns_ns": 0.076,
+        "tns_ns": 0.0
+      }
+    },
+    "reported_issues": [],
+    "historical_flow_status": "PASS"
+  },
+  "spread_relaxed_cts": {
+    "die_area_um2": 6817.3288,
+    "target_frequency_mhz": 200.80321285140562,
+    "power_mw": 0.7427208,
+    "switching_mw": 0.28652629,
+    "timing": {
+      "setup": {
+        "wns_ns": 0.372,
+        "tns_ns": 0.0
+      },
+      "hold": {
+        "wns_ns": 0.071,
+        "tns_ns": 0.0
+      }
+    },
+    "reported_issues": [],
+    "historical_flow_status": "PASS"
+  },
+  "spread_small_cts": {
+    "die_area_um2": 6817.3288,
+    "target_frequency_mhz": 200.80321285140562,
+    "power_mw": 0.74886019,
+    "switching_mw": 0.29145841,
+    "timing": {
+      "setup": {
+        "wns_ns": 0.37,
+        "tns_ns": 0.0
+      },
+      "hold": {
+        "wns_ns": 0.076,
+        "tns_ns": 0.0
+      }
+    },
+    "reported_issues": [],
+    "historical_flow_status": "PASS"
+  }
+}

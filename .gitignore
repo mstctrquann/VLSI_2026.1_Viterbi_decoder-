@@ -1,0 +1,9 @@
+# Local PDK and private delivery bundles
+[Pp][Dd][Kk]130*
+*.zip
+*.ZIP
+Viterbi-Multi33*/
+Viterbi-XOR33-Macro*/
+sky130_scl_9T.*
+sky130_*.lib
+qrcTechFile_RCgen

@@ -72,13 +72,24 @@ Thư mục FLOW_PDK_ROOT cần có các tệp sau:
     gds/sky130_scl_9T.gds
     verilog/sky130_scl_9T.v
 
-Đứng tại thư mục chứa run.py, nạp license và PATH của bản cài Cadence:
+#### Giải nén PDK130nm.zip trên máy cá nhân
 
-    command -v genus innovus xrun imc tclsh python3 flock
-    export FLOW_PDK_ROOT="$HOME/eda/PDK130nm"
-    python3 PDK130nm/package_pdk.py "$FLOW_PDK_ROOT"
+Nhận PDK130nm.zip qua kênh chia sẻ được phép của nhóm. Chép ZIP vào thư mục Downloads của **máy Linux chạy Cadence**. Nếu bạn tải ZIP xuống Windows trước, hãy chép ZIP sang máy Linux cá nhân hoặc máy ảo Linux chứa Cadence. Các lệnh dưới đây dùng bản ZIP cục bộ và không cần phiên SSH tới EDABK.
 
-[PDK130nm](PDK130nm/README.md) có danh mục, SHA-256 và lệnh tạo ZIP từ bộ cài được cấp. Đặt FLOW_PDK_ROOT tới chính thư mục chứa lib/, lef/, pgv/, gds/ và verilog/.
+Mở Bash **tại thư mục viterbi-ver1-ver5** trong repo, nạp môi trường license và PATH của bản cài Cadence trên máy đó, rồi chạy:
+
+```bash
+zip="$HOME/Downloads/PDK130nm.zip"
+mkdir -p "$HOME/eda"
+unzip -n "$zip" -d "$HOME/eda"
+export FLOW_PDK_ROOT="$HOME/eda/PDK130nm"
+python3 PDK130nm/package_pdk.py "$FLOW_PDK_ROOT"
+command -v genus innovus xrun imc tclsh python3 flock
+```
+
+Nếu ZIP nằm ở nơi khác, sửa biến zip. Archive đã có thư mục gốc PDK130nm/ nên đích giải nén là thư mục cha (ví dụ $HOME/eda). FLOW_PDK_ROOT phải trỏ thẳng tới nơi có lib/, lef/, pgv/, gds/ và verilog/, không trỏ tới ZIP hay thư mục cha. Tùy chọn -n giữ tệp đã tồn tại; nếu bước kiểm tra báo thiếu tệp hoặc sai SHA-256, hãy giải nén vào một thư mục cha mới rồi đặt lại FLOW_PDK_ROOT.
+
+Chạy lệnh python3 run.py cadence ver5 trong cùng terminal để dùng cấu hình vừa đặt, hoặc chạy từng stage theo mục bên dưới. Khi mở terminal mới, đặt lại FLOW_PDK_ROOT trước khi chạy. [Danh mục tệp và công cụ đóng gói PDK130nm](PDK130nm/README.md)
 
 #### Chạy, dừng và tiếp tục trên cùng thư mục
 

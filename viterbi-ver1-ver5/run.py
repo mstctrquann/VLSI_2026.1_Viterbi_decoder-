@@ -66,7 +66,13 @@ def execute(command, cwd, logfile, timeout_seconds, env, run, error_log=None):
         finally:
             if os.name == "posix":
                 stop_posix_group(process.pid)
-                stop_run_workers(run)
+                # A rejected resume never acquired the lock for that run.
+                with logfile.open(encoding="utf-8", errors="replace") as stream:
+                    owns_run = error_log is None or any(
+                        line.rstrip() == f"RUN_DIRECTORY={run}" for line in stream
+                    )
+                if owns_run:
+                    stop_run_workers(run)
             elif process.poll() is None:
                 subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
@@ -128,7 +134,7 @@ def simulate(tool, version, run, timeout, coverage, wave):
 
 
 # Slide 02: nap profile spread va chay chuoi lenh Genus/Xcelium/Innovus.
-def run_cadence(run, timeout, stop_after):
+def run_cadence(run, timeout, stop_after, resume):
     project = ROOT / "ver5" / "cadence"
     profile = json.loads((project / "profile.json").read_text())
     env = dict(os.environ, **profile, FLOW_RUN_DIR=str(run), FLOW_RTL_DIR=str(ROOT / "ver5" / "rtl"))
@@ -136,15 +142,18 @@ def run_cadence(run, timeout, stop_after):
         raise SystemExit("Set FLOW_PDK_ROOT to your installed SKY130 9T library")
     env["FLOW_PDK_ROOT"] = str(Path(env["FLOW_PDK_ROOT"]).expanduser().resolve())
     command = ["bash", str(project / "run_flow.sh")]
+    if resume:
+        command.append("--resume")
     if stop_after:
         command.extend(["--stop-after", stop_after])
-    console = run.with_suffix(".console.log")
+    console = run.with_name(f"{run.name}.{uuid.uuid4().hex[:8]}.console.log")
     try:
-        execute(command, project, console, timeout, env, run)
+        execute(command, project, console, timeout, env, run, run / "logs" / (console.name if resume else "console.log"))
     finally:
         if (run / "logs").is_dir() and console.exists():
-            console.rename(run / "logs" / "console.log")
-            print(f"Console log: {run / 'logs' / 'console.log'}")
+            destination = run / "logs" / ("console.log" if not resume else console.name)
+            console.rename(destination)
+            print(f"Console log: {destination}")
     print(f"Status: {json.loads((run / 'status.json').read_text())['state']}")
 
 
@@ -155,14 +164,17 @@ def main():
     parser.add_argument("--timeout", type=int, default=1200, help="seconds per tool command")
     parser.add_argument("--coverage", action="store_true", help="export QuestaSim DUT coverage")
     parser.add_argument("--wave", action="store_true", help="record a QuestaSim WLF waveform")
-    parser.add_argument("--stop-after", choices=("coverage_report", "genus", "innovus"))
+    parser.add_argument("--stop-after", choices=("rtl", "coverage_report", "genus", "syn_min", "syn_max", "innovus", "route_min", "route_max"))
+    locations = parser.add_mutually_exclusive_group()
+    locations.add_argument("--run-dir", type=Path, help="create this Cadence run directory")
+    locations.add_argument("--resume", type=Path, help="continue a cleanly stopped Cadence run")
     args = parser.parse_args()
     if args.timeout <= 0:
         parser.error("--timeout must be positive")
     if args.tool != "questa" and (args.wave or args.coverage):
         parser.error("--wave and --coverage are available with QuestaSim")
-    if args.tool != "cadence" and args.stop_after:
-        parser.error("--stop-after requires the Cadence flow")
+    if args.tool != "cadence" and (args.stop_after or args.resume or args.run_dir):
+        parser.error("--stop-after, --run-dir and --resume require the Cadence flow")
     if args.tool == "questa":
         require("vlib", "vlog", "vsim")
         if args.coverage:
@@ -172,15 +184,19 @@ def main():
     else:
         if os.name != "posix" or args.version != "ver5":
             parser.error("the Cadence implementation flow runs ver5 on Linux")
-        require("bash", "python3", "tclsh", "genus", "innovus", "xrun", "imc")
+        require("bash", "python3", "tclsh", "genus", "innovus", "xrun", "imc", "flock")
 
     for version in VERSIONS if args.version == "all" else (args.version,):
         now = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         run = ROOT / "runs" / version / f"{now}_{args.tool}_{uuid.uuid4().hex[:8]}"
+        if args.resume or args.run_dir:
+            run = (args.resume or args.run_dir).expanduser().resolve()
+            if run.exists() != bool(args.resume):
+                parser.error("--resume needs an existing run; --run-dir needs a new directory")
         run.parent.mkdir(parents=True, exist_ok=True)
         print(f"RUN_DIRECTORY={run}", flush=True)
         if args.tool == "cadence":
-            run_cadence(run, args.timeout, args.stop_after)
+            run_cadence(run, args.timeout, args.stop_after, bool(args.resume))
         else:
             simulate(args.tool, version, run, args.timeout, args.coverage, args.wave)
 

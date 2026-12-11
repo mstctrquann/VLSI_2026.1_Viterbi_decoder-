@@ -72,26 +72,85 @@ Thư mục FLOW_PDK_ROOT cần có các tệp sau:
     gds/sky130_scl_9T.gds
     verilog/sky130_scl_9T.v
 
-Đứng tại thư mục chứa run.py, nạp license và PATH của bản cài Cadence rồi chạy:
+Đứng tại thư mục chứa run.py, nạp license và PATH của bản cài Cadence:
 
-    command -v genus innovus xrun imc tclsh python3
-    export FLOW_PDK_ROOT=/duong/dan/sky130_scl_9T
-    python3 run.py cadence ver5 --stop-after genus
-    python3 run.py cadence ver5 --stop-after innovus
-    python3 run.py cadence ver5
+    command -v genus innovus xrun imc tclsh python3 flock
+    export FLOW_PDK_ROOT="$HOME/eda/PDK130nm"
+    python3 PDK130nm/package_pdk.py "$FLOW_PDK_ROOT"
 
-Ba lệnh tạo ba lượt độc lập. Lượt đến Genus chạy RTL và IMC trước để tạo activity, rồi ghi netlist, SDC và SDF vào genus/outputs/. Lượt đến Innovus chạy thêm SDF simulation sau synthesis để tạo VCD và thực hiện placement, CTS, routing. Lượt đầy đủ chạy thêm mô phỏng sau routing và kiểm tra timing, DRC, kết nối và PPA. Đọc status.json, logs/ và innovus/reports/ trong RUN_DIRECTORY.
+[PDK130nm](PDK130nm/README.md) có danh mục, SHA-256 và lệnh tạo ZIP từ bộ cài được cấp. Đặt FLOW_PDK_ROOT tới chính thư mục chứa lib/, lef/, pgv/, gds/ và verilog/.
 
-Testbench riêng dưới ver5/cadence/tb/ được giữ để tái lập **1.374 checks** và cửa sổ VCD của cấu hình spread; bộ RTL ở mục 2 và mục 3 chạy **71.391 checks**. Tcl dùng RTL trực tiếp từ ver5/rtl/. Power dùng mức hoạt động của testbench Cadence.
+#### Chạy, dừng và tiếp tục trên cùng thư mục
 
-Sau lượt Cadence đầy đủ, thay đường dẫn ví dụ bằng RUN_DIRECTORY bạn vừa chạy:
+Chạy các khối lệnh theo thứ tự trong cùng một terminal Bash. Biến run giữ đường dẫn của lượt chạy. Lệnh đầu tạo thư mục mới. Các lệnh --resume dùng lại đầu ra trước đó của các stage đã PASS.
 
-    run="runs/ver5/<run-id>"
-    bash demo.sh report "$run"
-    bash demo.sh check "$run"
+**1. Xcelium RTL và coverage — slide 11**
+
+    run="$PWD/runs/ver5/slide-demo-$(date +%Y%m%d-%H%M%S)"
+    python3 run.py cadence ver5 --run-dir "$run" --stop-after coverage_report
+    less "$run/logs/rtl.log"
+    less "$run/reports/coverage/coverage.json"
+    bash demo.sh waves "$run" rtl
+
+Để dừng ngay sau Xcelium RTL, đổi coverage_report thành rtl ở lệnh đầu, rồi gọi --resume "$run" --stop-after coverage_report khi cần IMC. VCD RTL nằm trong simulation/rtl/wave.vcd và được Genus đọc khi tối ưu.
+
+**2. Genus synthesis — slide 03–10**
+
+    python3 run.py cadence ver5 --resume "$run" --stop-after genus
+    less "$run/genus/reports/viterbi_top_rpqor.rpt"
+    less "$run/genus/reports/viterbi_top_rptiming.rpt"
+    bash demo.sh genus "$run"
+
+Genus chạy syn_generic, syn_map và syn_opt, rồi lưu netlist, SDC, SDF và database vào genus/outputs/. Lệnh demo.sh genus mở database và gọi gui_show. Trên terminal chỉ có chữ, dùng bash demo.sh genus-check "$run" để thử đọc database ở chế độ batch.
+
+**3. Xcelium sau Genus — slide 11**
+
+    python3 run.py cadence ver5 --resume "$run" --stop-after syn_max
+    less "$run/logs/syn_max.log"
+    bash demo.sh waves "$run" syn_max
+
+Lệnh này chạy syn_min và syn_max còn thiếu. Có thể dừng sớm tại syn_min để xem log MIN trước. Hai lượt dùng SDF TT do Genus tạo. Innovus dùng simulation/syn_max/wave.vcd để tính activity.
+
+**4. Innovus physical design — slide 12–23**
+
+    python3 run.py cadence ver5 --resume "$run" --stop-after innovus
+    less "$run/innovus/reports/postroute_setup.rpt"
+    less "$run/innovus/reports/postroute_hold.rpt"
+    less "$run/innovus/reports/drc.rpt" "$run/innovus/reports/connectivity.rpt"
+    less "$run/innovus/reports/power.rpt"
     bash demo.sh layout "$run"
 
-Lệnh layout cần phiên đồ họa Linux có DISPLAY. Đóng cửa sổ Innovus hoặc gõ exit khi demo xong. Báo cáo spread tham chiếu là 200,803 MHz, die 6.817,33 µm² và 0,734376 mW post-route trên bộ công cụ và PDK đã dùng trước đó.
+Innovus chạy từ floorplan đến routing và lưu checkpoint tại innovus/checkpoints/routed. Các báo cáo pre-CTS và post-CTS cũng nằm trong innovus/reports/. Lệnh demo.sh layout gọi Innovus ở chế độ đồ họa và mở checkpoint đó. Dùng bash demo.sh check "$run" để khôi phục checkpoint ở chế độ batch.
+
+**5. Xcelium sau routing và kiểm tra cuối — slide 11, 25**
+
+    python3 run.py cadence ver5 --resume "$run"
+    less "$run/logs/route_min.log" "$run/logs/route_max.log"
+    less "$run/reports/validation.log"
+    bash demo.sh report "$run"
+    bash demo.sh waves "$run" route_max
+
+Nếu muốn xem từng mô phỏng, thêm --stop-after route_min hoặc --stop-after route_max rồi gọi lại --resume "$run" để tổng hợp. status.json có trạng thái từng stage. PARTIAL nghĩa là đã dừng theo tùy chọn. PASS sau kiểm tra cuối xác nhận toàn bộ flow đạt. Resume dùng thư mục đã dừng sạch và kiểm tra lại cấu hình cùng checksum nguồn. Sau một lỗi hoặc gián đoạn giữa stage, xem log và bắt đầu lượt mới bằng --run-dir khác.
+
+Để chạy tự động toàn bộ ngay từ đầu, dùng python3 run.py cadence ver5. Các lệnh GUI cần phiên đồ họa Linux có DISPLAY. Đóng Genus bằng exit trong Tcl console, đóng SimVision bằng File → Exit và đóng Innovus bằng exit trong Tcl console khi xem xong. Script GUI làm việc trong thư mục tạm, còn báo cáo và checkpoint nằm trong run đã chọn.
+
+#### Lệnh GUI tương ứng
+
+Trong Genus, mở terminal đồ họa bằng **genus** (không dùng cờ -no_gui) rồi nhập tại Tcl prompt. Thay đường dẫn dưới đây bằng đường dẫn thực của lượt chạy:
+
+    read_db {/duong/dan/run/genus/outputs/viterbi_top.db}
+    gui_show
+
+Từ Bash, có thể mở trực tiếp dạng sóng và layout bằng các lệnh sau:
+
+    simvision "$run/simulation/syn_max/wave.vcd"
+    innovus -stylus -db "$run/innovus/checkpoints/routed"
+
+Các lệnh demo.sh ở trên tự chọn tệp và đặt working directory tạm để giữ log GUI riêng với log batch.
+
+#### Đầu ra và workload của cấu hình spread
+
+Luồng Cadence giữ testbench riêng dưới ver5/cadence/tb/ với 1.374 checks và cửa sổ VCD của spread. Lệnh RTL ở mục 2–3 dùng testbench chung với 71.391 checks. Cả hai dùng cùng RTL ver5. Báo cáo spread tham chiếu là 200,803 MHz, die 6.817,33 µm² và 0,734376 mW post-route trên bộ công cụ và PDK đã dùng trước đó.
 
 ### Đối chiếu thứ tự script với slide Cadence
 

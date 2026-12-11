@@ -6,9 +6,14 @@ source "$PROJECT_DIR/design.env"
 source "$PROJECT_DIR/tcl/tool_env.sh"
 export FLOW_PROJECT_DIR="$PROJECT_DIR"
 STOP_AFTER="${FLOW_STOP_AFTER:-}"
+RESUME=0
 POSITIONAL=()
 while (($# > 0)); do
     case "$1" in
+        --resume)
+            RESUME=1
+            shift
+            ;;
         --rtl-cov-only)
             STOP_AFTER="coverage_report"
             shift
@@ -23,6 +28,10 @@ while (($# > 0)); do
             ;;
     esac
 done
+case "$STOP_AFTER" in
+    ""|rtl|coverage_report|genus|syn_min|syn_max|innovus|route_min|route_max) ;;
+    *) printf 'Unknown stage: %s\n' "$STOP_AFTER" >&2; exit 2 ;;
+esac
 export FLOW_DESIGN="${POSITIONAL[0]:-${FLOW_DESIGN:-viterbi_top}}"
 [[ "$FLOW_DESIGN" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || { echo "Invalid top module"; exit 2; }
 export FLOW_CLOCK_PERIOD="${FLOW_CLOCK_PERIOD:-4.050000000000}"
@@ -34,7 +43,17 @@ RUN_ID="$(date +%Y%m%d_%H%M%S)_${OPT_TAG}_${FLOW_DESIGN}_$$"
 if [[ ! -v FLOW_RUN_DIR ]]; then FLOW_RUN_DIR="$PROJECT_DIR/runs/$RUN_ID"; fi
 export FLOW_RUN_DIR
 mkdir -p -- "$(dirname -- "$FLOW_RUN_DIR")"
-mkdir -- "$FLOW_RUN_DIR"
+if (( RESUME )); then
+    if [[ ! -f "$FLOW_RUN_DIR/status.json" || ! -f "$FLOW_RUN_DIR/reports/run_configuration.json" ]]; then
+        echo "Invalid run to resume: $FLOW_RUN_DIR" >&2
+        exit 2
+    fi
+else
+    mkdir -- "$FLOW_RUN_DIR"
+fi
+exec 9>"$FLOW_RUN_DIR/.cadence.lock"
+flock -n 9 || { echo "A Cadence process is already using this run." >&2; exit 2; }
+export RESUME
 mkdir -p "$FLOW_RUN_DIR/logs" "$FLOW_RUN_DIR/reports"
 printf 'RUN_DIRECTORY=%s\n' "$FLOW_RUN_DIR"
 CURRENT_STAGE=preflight
@@ -54,9 +73,35 @@ on_exit() {
     code=$?
     if (( code != 0 )); then update_status FAILED "$code"; printf 'FLOW_FAILED stage=%s run=%s\n' "$CURRENT_STAGE" "$FLOW_RUN_DIR" >&2; fi
 }
-trap on_exit EXIT
+stage_completed() {
+    python3 - "$1" <<'PY'
+import json, os, sys
+from pathlib import Path
+status = json.loads((Path(os.environ["FLOW_RUN_DIR"]) / "status.json").read_text())
+stage = status["stages"].get(sys.argv[1], {})
+sys.exit(0 if stage.get("state") == "PASSED" and stage.get("exit_code") == 0 else 1)
+PY
+}
+pause_after() {
+    if [[ "$STOP_AFTER" != "$1" ]]; then return 0; fi
+    python3 - <<'PY'
+import json, os
+from pathlib import Path
+p = Path(os.environ["FLOW_RUN_DIR"]) / "status.json"
+status = json.loads(p.read_text())
+if status["state"] != "PASS":
+    status["state"] = "PARTIAL"
+    p.write_text(json.dumps(status, indent=2))
+PY
+    printf 'STOP_AFTER=%s\n' "$1"
+    exit 0
+}
 stage() {
     CURRENT_STAGE="$1"; shift
+    if (( RESUME )) && stage_completed "$CURRENT_STAGE"; then
+        printf '\n=== %s (reuse PASSED) ===\n' "$CURRENT_STAGE"
+        return 0
+    fi
     update_status RUNNING
     mkdir -p "$FLOW_RUN_DIR/work/$CURRENT_STAGE"
     printf '\n=== %s ===\n' "$CURRENT_STAGE"
@@ -64,7 +109,7 @@ stage() {
     update_status PASSED
 }
 python3 -X utf8 - <<'PY'
-import json,os,math
+import hashlib,json,os,math
 from pathlib import Path
 root=Path(os.environ["FLOW_PROJECT_DIR"])
 rtl_raw=os.environ.get("FLOW_RTL_DIR","").strip()
@@ -112,10 +157,28 @@ configuration["clock_gating"]={
     "exclude_insts":os.environ.get("FLOW_CG_EXCLUDE_INSTS","").strip(),
     "additional_enable_inference":False
 }
-(Path(os.environ["FLOW_RUN_DIR"])/"reports/run_configuration.json").write_text(json.dumps(configuration,indent=2))
+run = Path(os.environ["FLOW_RUN_DIR"])
+input_files = list(Path(rtl_dir).glob("*.v")) + list(Path(rtl_dir).glob("*.sv"))
+for directory in ("tb", "data", "sdc", "tcl"):
+    input_files.extend(p for p in (root / directory).iterdir() if p.is_file())
+input_files.extend(root / name for name in ("design.env", "profile.json", "run_flow.sh"))
+configuration["resume_sources"] = {
+    str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(input_files) if p.is_file()
+}
+config_path = run / "reports/run_configuration.json"
+if os.environ["RESUME"] == "1":
+    status = json.loads((run / "status.json").read_text())
+    if status.get("state") not in ("PARTIAL", "PASS"):
+        raise SystemExit("Only a cleanly stopped or completed run can be resumed. Start a new run for failed/interrupted output.")
+    if json.loads(config_path.read_text()) != configuration:
+        raise SystemExit("Run inputs or configuration changed. Start a new run.")
+else:
+    config_path.write_text(json.dumps(configuration, indent=2))
 PY
+trap on_exit EXIT
 # Slide 11 (RTL): tao VCD cho Genus va coverage IMC.
 stage rtl tclsh "$PROJECT_DIR/tcl/xcelium_script.tcl" rtl
+pause_after rtl
 stage coverage_report imc -exec "$PROJECT_DIR/tcl/coverage_report.tcl"
 python3 -X utf8 - "$FLOW_RUN_DIR" <<'PY'
 from pathlib import Path
@@ -165,36 +228,33 @@ result={'scope':'viterbi_top and all DUT descendants','metrics':metrics,'all_req
 (folder/'coverage.json').write_text(json.dumps(result,indent=2)+'\n')
 print(json.dumps(result))
 PY
-if [[ "$STOP_AFTER" == "coverage_report" ]]; then
-    trap - EXIT
+if [[ "$STOP_AFTER" == coverage_report ]]; then
+    CURRENT_STAGE=coverage_report
     python3 - <<'PY'
-import json,os,sys
+import json, os
 from pathlib import Path
-run=Path(os.environ['FLOW_RUN_DIR'])
-cov=json.loads((run/'reports/coverage/coverage.json').read_text())
-status=json.loads((run/'status.json').read_text())
-status['code_coverage']=cov
-ok=bool(cov.get('all_required_passed'))
-status['state']='PASS' if ok else 'FAILED_COVERAGE'
-(run/'status.json').write_text(json.dumps(status,indent=2))
-print('STOP_AFTER=coverage_report all_required_passed=', ok)
-sys.exit(0 if ok else 1)
+p = Path(os.environ["FLOW_RUN_DIR"]) / "reports/coverage/coverage.json"
+if not json.loads(p.read_text())["all_required_passed"]:
+    raise SystemExit("Coverage requirements were not met.")
 PY
-    printf '\nFLOW_RTL_COV_PASS\nRUN_DIRECTORY=%s\n' "$FLOW_RUN_DIR"
-    exit 0
 fi
+pause_after coverage_report
 # Slide 03-10: Genus tu doc thu vien/SDC den mapping va xuat netlist/SDF.
 stage genus genus -no_gui -batch -abort_on_error -log "$FLOW_RUN_DIR/logs/genus_tool" -files "$PROJECT_DIR/tcl/genus_script.tcl"
-if [[ "$STOP_AFTER" == genus ]]; then update_status PARTIAL; exit 0; fi
+pause_after genus
 # Slide 11 (sau Genus): chay GLS TT; Innovus doc VCD luot syn_max.
 stage syn_min tclsh "$PROJECT_DIR/tcl/xcelium_script.tcl" syn_min
+pause_after syn_min
 stage syn_max tclsh "$PROJECT_DIR/tcl/xcelium_script.tcl" syn_max
+pause_after syn_max
 # Slide 12-23: physical implementation, kiem tra va xuat GDSII.
 stage innovus innovus -stylus -no_gui -batch -abort_on_error -log "$FLOW_RUN_DIR/logs/innovus_tool" -files "$PROJECT_DIR/tcl/innovus_script.tcl"
-if [[ "$STOP_AFTER" == innovus ]]; then update_status PARTIAL; exit 0; fi
+pause_after innovus
 # Slide 11 (sau Innovus): chay GLS voi SDF fast/slow view sau routing.
 stage route_min tclsh "$PROJECT_DIR/tcl/xcelium_script.tcl" route_min
+pause_after route_min
 stage route_max tclsh "$PROJECT_DIR/tcl/xcelium_script.tcl" route_max
+pause_after route_max
 # Slide 25: kiem tra log, TB, SDF, DRC, connectivity, timing va nguong PPA.
 CURRENT_STAGE=validation
 python3 - "$PROJECT_DIR" <<'PY' | tee "$FLOW_RUN_DIR/reports/validation.log"

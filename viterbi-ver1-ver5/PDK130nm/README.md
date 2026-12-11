@@ -19,4 +19,4 @@ Thư mục này chứa danh mục và SHA-256 của tám tệp PDK 130 nm mà c�
 
 Nếu giữ cấu trúc bộ cài ban đầu, đặt `FLOW_PDK_ROOT` trực tiếp vào thư mục được kiểm tra ở bước 2. Cấu hình này dùng Liberty TT/SS/FF, technology LEF và cell LEF, QRC, cell GDS và mô hình cell Verilog. Sai SHA-256 nghĩa là nội dung khác bộ tham chiếu.
 
-[Bản SKY130 công khai của SkyWater](https://github.com/google/skywater-pdk#license) dùng Apache 2.0 cho các tệp của dự án đó. Flow này dùng các view SCL 9T với tên và checksum đã liệt kê, gồm cả QRC. Bộ trên EDABK không có thông báo cho phép phát hành kèm theo các tệp đã kiểm tra. Repo lưu script và manifest; sử dụng kênh được phép của đơn vị quản lý để nhận các tệp PDK.
+[Bản SKY130 công khai của SkyWater](https://github.com/google/skywater-pdk#license) dùng Apache 2.0 cho các tệp của dự án đó. Flow này dùng các view SCL 9T với tên và checksum đã liệt kê, gồm cả QRC.

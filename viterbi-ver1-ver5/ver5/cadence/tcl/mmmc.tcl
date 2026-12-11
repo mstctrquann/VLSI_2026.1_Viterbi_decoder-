@@ -1,3 +1,5 @@
+# Slide 12: tao library set, RC corner, delay corner, constraint mode va analysis views.
+# Setup/power SS, hold FF; doc SDC da xuat tu Genus.
 # Sourced after set_env.tcl. PVT and RC assumptions are recorded in run reports.
 create_library_set -name default_libset_max -timing [list $LIB_SLOW]
 create_library_set -name default_libset_min -timing [list $LIB_FAST]

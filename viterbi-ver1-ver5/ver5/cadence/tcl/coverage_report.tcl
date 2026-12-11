@@ -1,3 +1,4 @@
+# Slide 11: IMC doc database coverage DUT cua luot Xcelium RTL.
 # Raw DUT coverage only: do not load refinement or exclusion files.
 set run_dir [file normalize $::env(FLOW_RUN_DIR)]
 set coverage_dir [file join $run_dir coverage]

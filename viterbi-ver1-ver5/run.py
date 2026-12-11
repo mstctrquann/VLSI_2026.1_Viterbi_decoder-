@@ -75,6 +75,7 @@ def execute(command, cwd, logfile, timeout_seconds, env, run, error_log=None):
         raise SystemExit(f"Tool exited {result}. See {error_log or logfile}")
 
 
+# Slide 11: diem vao mo phong RTL doc lap; co them QuestaSim cho may ca nhan.
 def simulate(tool, version, run, timeout, coverage, wave):
     rtl = sorted((ROOT / version / "rtl").glob("*.v"))
     tb = ROOT / "tb" / f"{TB_TOP}.v"
@@ -126,6 +127,7 @@ def simulate(tool, version, run, timeout, coverage, wave):
         raise SystemExit(f"Testbench failed. See {logfile}")
 
 
+# Slide 02: nap profile spread va chay chuoi lenh Genus/Xcelium/Innovus.
 def run_cadence(run, timeout, stop_after):
     project = ROOT / "ver5" / "cadence"
     profile = json.loads((project / "profile.json").read_text())

@@ -5,6 +5,7 @@ set_multi_cpu_usage -local_cpu $LOCAL_CPUS
 # Match the provided SKY130 process instead of the tool's default 90 nm mode.
 set_db design_process_node 130
 
+# Slide 12: MMMC/Liberty/RC, LEF, netlist Genus, roi init_design.
 ###################### INITIALIZE #####################
 set_db init_power_nets {VDD}
 set_db init_ground_nets {VSS}
@@ -49,6 +50,8 @@ puts $power_settings_fd "cts_max_tran $CTS_MAX_TRAN"
 puts $power_settings_fd "cts_useful_skew $CTS_USEFUL_SKEW"
 close $power_settings_fd
 
+# Slide 11 / 22: nap VCD syn_max o hai diem preplace va postroute.
+# Scope la tb_viterbi_top.dut; lay cua so activity tu timestamp cua VCD.
 proc flow_load_power_activity {stage} {
     global VCD_PATH TB_TOP INNOVUS_REPORTS
 set activity_window [exec python3 -X utf8 -c {
@@ -80,6 +83,8 @@ propagate_activity
     puts "FLOW_OPT001_ACTIVITY stage=$stage start=$activity_start end=$activity_end"
 }
 
+# Slide 13: tao die/core tu utilization va margin cua spread.
+# Slide 15: bind VDD/VSS sau floorplan, truoc khi tao vong nguon.
 ###################### FLOORPLAN #####################
 set_io_flow_flag 0
 create_floorplan -core_density_size 1.0 $CORE_UTILIZATION 2.76 6.0 2.76 6.0
@@ -91,9 +96,11 @@ connect_global_net VSS -type pg_pin -pin_base_name VSS -inst_base_name *
 set_db assign_pins_edit_in_batch false
 set_db assign_pins_edit_in_batch true
 
+# Slide 14: gan pin theo huong tren met3 bang pin_assignment.tcl.
 # Place IO
 source $TCL_PATH/pin_assignment.tcl
 
+# Slide 15: dung vong nguon VDD/VSS tren met4/met5.
 ###################### POWER RINGS #####################
 set_db add_rings_target default
 set_db add_rings_extend_over_row 0
@@ -109,6 +116,7 @@ set_db add_rings_skip_via_on_wire_shape {  noshape }
 
 add_rings -nets {VDD VSS} -type core_rings -follow core -layer {top met5 bottom met5 left met4 right met4} -width {top 1.6 bottom 1.6 left 0.6 right 0.6} -spacing {top 1.72 bottom 1.72 left 0.69 right 0.69} -offset {top 0.6 bottom 0.6 left 0.6 right 0.6} -center 0 -threshold 0 -jog_distance 0 -snap_wire_center_to_grid none
 
+# Slide 16: dung stripe met4 va route_special den rail standard cells.
 ################### POWER STRIPES ##################
 set_db add_stripes_ignore_block_check false
 set_db add_stripes_break_at none
@@ -138,6 +146,7 @@ set_db route_special_via_connect_to_shape { noshape }
 
 route_special -connect {block_pin pad_pin pad_ring core_pin floating_stripe} -layer_change_range { met1(2) met5(6) } -block_pin_target {nearest_target} -pad_pin_port_connect {all_port one_geom} -pad_pin_target {nearest_target} -core_pin_target {first_after_row_end} -floating_stripe_target {block_ring pad_ring ring stripe ring_pin block_pin followpin} -allow_jogging 1 -crossover_via_layer_range { met1(2) met5(6) } -allow_layer_change 1 -block_pin use_lef -target_via_layer_range { met1(2) met5(6) }
 
+# Slide 17: nap activity, place_opt_design va bao cao pre-CTS.
 ################# PLACING STD CELLS ################
 set_db place_design_floorplan_mode false
 flow_load_power_activity preplace
@@ -148,6 +157,7 @@ set_db timing_analysis_type ocv
 time_design -pre_cts > ${INNOVUS_REPORTS}/${DESIGN_SYN}_rptiming_prects.log
 report_timing > ${INNOVUS_REPORTS}/${DESIGN_SYN}_rptiming_slack.log
 
+# Slide 18: tao CTS spec, ccopt_design va toi uu setup/hold sau CTS.
 ################# CLOCK TREE SYNTHESIS ################
 create_clock_tree_spec
 get_clocks
@@ -171,6 +181,7 @@ opt_design -post_cts -hold
 time_design -post_cts -report_dir [file join $INNOVUS_REPORTS postcts_setup] > [file join $INNOVUS_REPORTS postcts_setup.rpt]
 time_design -post_cts -hold -report_dir [file join $INNOVUS_REPORTS postcts_hold] > [file join $INNOVUS_REPORTS postcts_hold.rpt]
 
+# Slide 19: NanoRoute global/detail va antenna fix. Spread tat timing-driven/SI-driven o buoc route.
 ################### ROUTING ##################
 set_db route_design_detail_fix_antenna 1
 set_db route_design_antenna_diode_insertion 1
@@ -185,11 +196,13 @@ set_db route_design_detail_end_iteration 20
 
 route_design -global_detail
 
+# Slide 20: toi uu setup va hold sau routing voi OCV.
 ################### POST ROUTE TIMING ANALYSIS ##################
 set_db timing_analysis_type ocv
 opt_design -post_route
 opt_design -post_route -hold
 
+# Slide 21: chen filler; ghi timing, DRC, connectivity va bao cao area.
 ################### ADD FILLER ##################
 add_fillers -base_cells {FILL64 FILL32 FILL16 FILL8 FILL4 FILL2 FILL1} -prefix FILLER -mark_fixed
 
@@ -201,6 +214,7 @@ check_connectivity -out_file [file join $INNOVUS_REPORTS connectivity.rpt]
 report_area > ${INNOVUS_REPORTS}/${DESIGN_SYN}_rparea.log
 report_qor -format html -out_file ${INNOVUS_REPORTS}/${DESIGN_SYN}_rpqor.html
 
+# Slide 22: do power tren layout sau routing bang VCD syn_max va bao cao activity tung net.
 flow_load_power_activity postroute
 set_power_output_dir ${INNOVUS_DIR}
 report_power -out_file [file join $INNOVUS_REPORTS power.rpt]
@@ -219,6 +233,9 @@ if {![catch {get_db current_design .core_bbox} core_box]} {
 }
 report_area > [file join $INNOVUS_REPORTS cell_area.rpt]
 
+# Slide 23: xuat SDC/netlist/DEF/LEF, checkpoint va merge cell GDS.
+# Slide 22: reset/extract RC va xuat SPEF trong khoi export ben duoi.
+# Slide 24: flow nay xuat cell LEF; macro abstract va ETM la luong rieng.
 ################### WRITE DB ##################
 write_sdc ${INNOVUS_OUTPUT}/${DESIGN_SYN}_layout.sdc
 write_netlist ${INNOVUS_OUTPUT}/${DESIGN_SYN}_layout.v
@@ -235,6 +252,7 @@ write_stream ${INNOVUS_OUTPUT}/${DESIGN_SYN}.gds \
 	-merge [list $CELL_GDS] \
 	-unit 2000 -mode all
 
+# Slide 11 / 23: SDF Innovus tu view hold/setup cho GLS sau route.
 # Timing data from the same final extracted design, for gate-level simulation.
 write_sdf $ROUTE_SDF -min_view default_analysis_view_hold -max_view default_analysis_view_setup -typical_view default_analysis_view_setup -target_application verilog -version 2.1 -edges check_edge -map_negative_checks -map_removal -map_recrem split -map_setuphold merge_when_paired
 puts "FLOW_STAGE_PASS innovus"

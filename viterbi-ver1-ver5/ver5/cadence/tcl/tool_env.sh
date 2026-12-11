@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Slide 02B / 03: kiem tra PATH va FLOW_PDK_ROOT cua may dang chay.
 # Load site tool and license settings before running.
 if [[ ! -v FLOW_PDK_ROOT || ! -d "$FLOW_PDK_ROOT" ]]; then
     echo 'Set FLOW_PDK_ROOT to an installed SKY130 9T library.' >&2

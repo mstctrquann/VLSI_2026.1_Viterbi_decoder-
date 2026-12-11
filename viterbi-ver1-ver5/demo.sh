@@ -11,6 +11,7 @@ if [[ $# -eq 1 && "$1" == --help ]]; then usage; exit 0; fi
 if [[ $# -ne 2 ]]; then usage >&2; exit 2; fi
 mode="$1"
 run="$(cd -- "$2" && pwd -P)"
+# Slide 16B / 20C / 23: doc PPA hoac khoi phuc checkpoint routed de demo.
 case "$mode" in
     report)
         python3 "$root/demo_report.py" "$run"

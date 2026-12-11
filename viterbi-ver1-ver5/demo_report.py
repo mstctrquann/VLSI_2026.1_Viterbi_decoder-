@@ -3,6 +3,7 @@ import json
 import re
 import sys
 
+# Slide 20-22 / 25: tom tat timing, DRC, connectivity, power va kiem chung.
 run = Path(sys.argv[1])
 status = json.loads((run / "status.json").read_text())
 reports = run / "innovus" / "reports"

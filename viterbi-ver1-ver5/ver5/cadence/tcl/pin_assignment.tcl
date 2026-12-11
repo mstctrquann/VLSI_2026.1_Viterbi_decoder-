@@ -1,3 +1,4 @@
+# Slide 14: rai chan input/output theo huong. Spread dung met3.
 # Use directions, not counter-specific port names.
 set input_ports [get_db [get_db ports -if {.direction == in}] .name]
 set output_ports [get_db [get_db ports -if {.direction == out}] .name]

@@ -92,3 +92,25 @@ Sau lượt Cadence đầy đủ, thay đường dẫn ví dụ bằng RUN_DIREC
     bash demo.sh layout "$run"
 
 Lệnh layout cần phiên đồ họa Linux có DISPLAY. Đóng cửa sổ Innovus hoặc gõ exit khi demo xong. Báo cáo spread tham chiếu là 200,803 MHz, die 6.817,33 µm² và 0,734376 mW post-route trên bộ công cụ và PDK đã dùng trước đó.
+
+### Đối chiếu thứ tự script với slide Cadence
+
+Các chú thích `Slide …` trong script dùng số mục của file **Slide-Cadence-Commands-Chi-Tiet(3) (1).html**. Đọc run_flow.sh trước để thấy thứ tự gọi tool. Mở các Tcl và SDC bên dưới để theo dõi tới từng nhóm lệnh.
+
+| Thứ tự chạy | Slide | Script và lệnh chính | Đầu ra hoặc bàn giao |
+|---|---|---|---|
+| 1. Khởi tạo | 02, 02B–02C | run.py → ver5/cadence/run_flow.sh → design.env, tool_env.sh, set_env.tcl. Chọn profile, PDK và thư mục của lượt chạy | Cấu hình tool, RTL, Liberty/LEF/QRC và đường dẫn đầu ra |
+| 2. RTL và coverage | 11, 11B | xcelium_script.tcl ở stage rtl và coverage_report.tcl qua IMC. Xcelium chạy testbench bằng xrun | simulation/rtl/wave.vcd cho Genus và reports/coverage/ |
+| 3. Đọc và ràng buộc thiết kế | 03–06 | genus_script.tcl đọc Liberty và RTL, chạy elaborate và check_design. viterbi_top.sdc đặt clock, uncertainty, I/O delay, driving cell và tải đầu ra | Design đã elaborate và timing_intent.rpt |
+| 4. Synthesis | 07–10 | genus_script.tcl chạy syn_generic → syn_map → đọc activity RTL → syn_opt. Xuất báo cáo, database, netlist, SDC và SDF | genus/reports/ và genus/outputs/ |
+| 5. Mô phỏng netlist Genus | 11 | xcelium_script.tcl ở syn_min và syn_max, nạp cell model và SDF TT | simulation/syn_max/wave.vcd cho Innovus |
+| 6. Nạp thiết kế vật lý | 12 | innovus_script.tcl và mmmc.tcl. read_mmmc → read_physical → read_netlist → init_design | Thiết kế vật lý với setup SS và hold FF |
+| 7. Floorplan, pin và nguồn | 13–16B | create_floorplan, connect_global_net, pin_assignment.tcl với edit_pin, add_rings, add_stripes và route_special | Die/core, pin trên met3 và mạng VDD/VSS |
+| 8. Placement và CTS | 17–18B | place_opt_design, time_design -pre_cts, create_clock_tree_spec, ccopt_design, opt_design và time_design sau CTS | Các báo cáo pre-CTS, post-CTS setup và hold |
+| 9. Routing và kiểm tra | 19–21 | route_design -global_detail, opt_design -post_route cho setup/hold, add_fillers, check_drc và check_connectivity | Timing post-route, drc.rpt và connectivity.rpt |
+| 10. Power, RC và xuất layout | 22–23 | Đọc lại VCD, report_power, extract_rc trong khối export, write_parasitics, write_db, write_stream và write_sdf | Power/activity, SPEF, DEF, netlist, GDSII, SDF và checkpoint routed |
+| 11. Mô phỏng layout và tổng hợp | 11, 25 | xcelium_script.tcl ở route_min và route_max, sau đó run_flow.sh đọc báo cáo để đánh giá. demo.sh mở lại checkpoint hoặc gọi demo_report.py | status.json, reports/validation.log và kết quả TB sau routing |
+
+**Thiết lập của spread.** Genus dùng Liberty TT, chu kỳ 4,98 ns và độ bất định 0,10 ns. Clock gating dùng latch và logic rời, theo cấu hình loại ICGX1. Innovus dùng pin met3 và power tính từ VCD của syn_max trên thiết kế sau routing. Setup dùng Liberty SS, hold dùng FF. Báo cáo power tham chiếu dùng view setup SS. Khi đối chiếu ví dụ trong slide, xem thông số thực tại profile.json, design.env, SDC, MMMC và Tcl thay đổi tương ứng.
+
+**Các nhánh minh họa trong slide.** Slide 10–10C có DFT, Modus ATPG và Conformal LEC. Slide 22B có Tempus STA và Pegasus LVS. Slide 24 có macro LEF abstract và ETM. Đây là các luồng riêng. Trong gói này, write_lef_library xuất thư viện cell LEF, và kiểm tra cuối dựa trên timing/DRC/kết nối trong Innovus cùng testbench Xcelium. Các ảnh, log ví dụ và phiên hỏi đáp trong slide 25–26 là tài liệu tra cứu.

@@ -1,3 +1,5 @@
+# Slide 02B-02C: anh xa Liberty, technology/cell LEF, QRC, cell model Verilog va cell GDS.
+# Slide 02: cac stage dung chung RUN_DIRECTORY va dau ra cua stage truoc.
 # Common design configuration. All stages in a run share FLOW_RUN_DIR.
 proc flow_env {name fallback} {
     if {[info exists ::env($name)] && $::env($name) ne ""} { return $::env($name) }

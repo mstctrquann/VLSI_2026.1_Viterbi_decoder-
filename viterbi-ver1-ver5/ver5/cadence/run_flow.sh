@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+# Slide 02 / 02B: nap profile, moi truong tool va PDK; tao run rieng.
 source "$PROJECT_DIR/design.env"
 source "$PROJECT_DIR/tcl/tool_env.sh"
 export FLOW_PROJECT_DIR="$PROJECT_DIR"
@@ -113,6 +114,7 @@ configuration["clock_gating"]={
 }
 (Path(os.environ["FLOW_RUN_DIR"])/"reports/run_configuration.json").write_text(json.dumps(configuration,indent=2))
 PY
+# Slide 11 (RTL): tao VCD cho Genus va coverage IMC.
 stage rtl tclsh "$PROJECT_DIR/tcl/xcelium_script.tcl" rtl
 stage coverage_report imc -exec "$PROJECT_DIR/tcl/coverage_report.tcl"
 python3 -X utf8 - "$FLOW_RUN_DIR" <<'PY'
@@ -181,14 +183,19 @@ PY
     printf '\nFLOW_RTL_COV_PASS\nRUN_DIRECTORY=%s\n' "$FLOW_RUN_DIR"
     exit 0
 fi
+# Slide 03-10: Genus tu doc thu vien/SDC den mapping va xuat netlist/SDF.
 stage genus genus -no_gui -batch -abort_on_error -log "$FLOW_RUN_DIR/logs/genus_tool" -files "$PROJECT_DIR/tcl/genus_script.tcl"
 if [[ "$STOP_AFTER" == genus ]]; then update_status PARTIAL; exit 0; fi
+# Slide 11 (sau Genus): chay GLS TT; Innovus doc VCD luot syn_max.
 stage syn_min tclsh "$PROJECT_DIR/tcl/xcelium_script.tcl" syn_min
 stage syn_max tclsh "$PROJECT_DIR/tcl/xcelium_script.tcl" syn_max
+# Slide 12-23: physical implementation, kiem tra va xuat GDSII.
 stage innovus innovus -stylus -no_gui -batch -abort_on_error -log "$FLOW_RUN_DIR/logs/innovus_tool" -files "$PROJECT_DIR/tcl/innovus_script.tcl"
 if [[ "$STOP_AFTER" == innovus ]]; then update_status PARTIAL; exit 0; fi
+# Slide 11 (sau Innovus): chay GLS voi SDF fast/slow view sau routing.
 stage route_min tclsh "$PROJECT_DIR/tcl/xcelium_script.tcl" route_min
 stage route_max tclsh "$PROJECT_DIR/tcl/xcelium_script.tcl" route_max
+# Slide 25: kiem tra log, TB, SDF, DRC, connectivity, timing va nguong PPA.
 CURRENT_STAGE=validation
 python3 - "$PROJECT_DIR" <<'PY' | tee "$FLOW_RUN_DIR/reports/validation.log"
 import hashlib,json,os,re,sys,time,struct,math

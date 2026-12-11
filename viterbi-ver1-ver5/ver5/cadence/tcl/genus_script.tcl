@@ -1,8 +1,10 @@
+# Slide 03 / 02B: nap duong dan PDK, thu muc RTL va dau ra; dat CPU va don vi power.
 source [file join [file dirname [info script]] set_env.tcl]
 set_multi_cpu_usage -local_cpu $LOCAL_CPUS
 set_db hdl_track_filename_row_col true
 set_db lp_power_unit mW
 # Enable before elaboration; retain unsupported ICGX1 as dont_use.
+# Slide 09D: dung clock gating latch roi cong logic. ICGX1 nam trong danh sach dont_use.
 set ENABLE_CG [flow_env FLOW_ENABLE_CG 0]
 if {$ENABLE_CG == 1} {
     set_db lp_insert_clock_gating true
@@ -31,6 +33,7 @@ set_db init_hdl_search_path $RTL_PATH
 set_db error_on_lib_lef_pin_inconsistency true
 set_db hdl_latch_keep_feedback true
 set_db optimize_constant_latches false
+# Slide 03: doc Liberty TT 1.80 V / 25 C cua spread. Slide minh hoa synthesis SS.
 read_libs $LIB_LIST
 # Exclude cells without layout/scan support plus any extra campaign exclusions.
 foreach cell_name $DONT_USE_CELLS {
@@ -38,6 +41,7 @@ foreach cell_name $DONT_USE_CELLS {
     if {[llength $excluded_cells] == 0} { error "Missing expected library cell: $cell_name" }
     set_db $excluded_cells .dont_use true
 }
+# Slide 04: doc RTL, elaborate top, sau do kiem tra unresolved.
 read_hdl $RTL_LIST
 elaborate $DESIGN
 set cg_design [get_db designs $DESIGN]
@@ -60,15 +64,19 @@ if {$ENABLE_CG == 1} {
     }
 }
 check_design -unresolved
+# Slide 05-06: ap SDC clock, uncertainty, IO delay, slew va load.
 read_sdc $GENUS_CONSTRAINTS
 check_timing_intent > [file join $GENUS_REPORTS timing_intent.rpt]
 set_db syn_generic_effort high
 set_db syn_map_effort high
 set_db syn_opt_effort high
+# Slide 07: toi uu Boolean va datapath schema generic.
 syn_generic
 report_clock_gating > [file join $GENUS_REPORTS clock_gating_generic.rpt]
+# Slide 08: anh xa logic generic sang standard cell trong Liberty.
 syn_map
 
+# Slide 09 / 11: nap VCD RTL sau mapping neu profile yeu cau, truoc syn_opt.
 set GENUS_VCD_STATUS "DISABLED"
 if {$GENUS_VCD_FILE ne ""} {
     if {[file isfile $GENUS_VCD_FILE]} {
@@ -95,6 +103,7 @@ puts $settings_fd "genus_vcd_file $GENUS_VCD_FILE"
 puts $settings_fd "genus_vcd_status $GENUS_VCD_STATUS"
 close $settings_fd
 
+# Slide 09: toi uu sau mapping; ghi bao cao timing, area, power va QoR.
 syn_opt
 report_clock_gating > [file join $GENUS_REPORTS clock_gating_mapped.rpt]
 report_timing > [file join $GENUS_REPORTS ${DESIGN}_rptiming.rpt]
@@ -103,6 +112,7 @@ report_area > [file join $GENUS_REPORTS ${DESIGN}_rparea.rpt]
 report_qor > [file join $GENUS_REPORTS ${DESIGN}_rpqor.rpt]
 report gates > [file join $GENUS_REPORTS ${DESIGN}_rptgate.rpt]
 report_metric -file [file join $GENUS_REPORTS metric.html]
+# Slide 10: xuat DB, netlist va SDC. Slide 10B-10C la luong DFT/ATPG/LEC rieng.
 write_db $DESIGN -to_file [file join $GENUS_OUTPUT ${DESIGN}.db]
 write_netlist > $SYN_NETLIST
 write_sdc > [file join $GENUS_OUTPUT ${DESIGN}_syn.sdc]
@@ -118,6 +128,7 @@ set sdc_fd [open $exported_sdc w]
 puts -nonewline $sdc_fd $sdc_text
 close $sdc_fd
 # Keep the original single-corner TT export for provenance.
+# Slide 10 / 11: xuat SDF TT; chuan hoa tuple va removal cho model GLS.
 set RAW_SYN_SDF [file join $GENUS_OUTPUT delays_tt_raw.sdf]
 write_sdf -timescale ns -nonegchecks -recrem split -edges check_edge -setuphold split > $RAW_SYN_SDF
 set sdf_fd [open $RAW_SYN_SDF r]

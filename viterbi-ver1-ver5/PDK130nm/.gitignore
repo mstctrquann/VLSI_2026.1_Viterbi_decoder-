@@ -1,5 +1,2 @@
-*
-!.gitignore
-!README.md
-!SHA256SUMS
-!package_pdk.py
+*.zip
+__pycache__/

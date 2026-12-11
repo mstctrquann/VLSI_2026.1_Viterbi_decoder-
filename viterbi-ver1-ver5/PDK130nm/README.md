@@ -1,24 +1,12 @@
 # PDK130nm · SKY130 SCL 9T
 
-Thư mục này chứa danh mục và SHA-256 của tám tệp PDK 130 nm mà cấu hình Cadence `spread` sử dụng, cùng script kiểm tra và đóng ZIP từ bản cài tại máy của bạn. Bộ tham chiếu là SKY130 SCL 9T 0.0.3. `SHA256SUMS` liệt kê đúng cấu trúc thư mục và tên tệp.
+Thư mục này chứa tám view của bộ SKY130 SCL 9T 0.0.3 mà flow Cadence ver5 sử dụng. Các tệp được lưu ở dạng giải nén để dùng trực tiếp sau khi clone repo.
 
-Đã có PDK130nm.zip? Xem [cách giải nén và đặt FLOW_PDK_ROOT trên máy cá nhân](../README.md#giải-nén-pdk130nmzip-trên-máy-cá-nhân), rồi kiểm tra tám tệp trước khi chạy Cadence.
+Từ thư mục viterbi-ver1-ver5:
 
-1. Lấy bộ SCL 9T được cấp cho nhóm qua kênh phân phối của đơn vị quản lý PDK.
-2. Đứng tại thư mục gốc `viterbi-ver1-ver5` và kiểm tra bộ cài:
+    export FLOW_PDK_ROOT="$PWD/PDK130nm"
+    (cd "$FLOW_PDK_ROOT" && sha256sum -c SHA256SUMS)
 
-   ```bash
-   python3 PDK130nm/package_pdk.py "$HOME/eda/sky130_scl_9T_0.0.3"
-   ```
+Liberty TT/SS/FF nằm trong lib/, technology LEF và cell LEF trong lef/, RC trong pgv/, GDS của cell trong gds/, và mô hình mô phỏng trong verilog/. Giữ đúng cấu trúc này khi chạy Genus, Innovus và Xcelium. [Các lệnh Cadence](../README.md#4-flow-cadence-ver5--chạy-trực-tiếp-từng-công-cụ)
 
-3. Nếu điều khoản của bộ cài cho phép đóng gói và chia sẻ trong nhóm, tạo ZIP trên máy:
-
-   ```bash
-   python3 PDK130nm/package_pdk.py "$HOME/eda/sky130_scl_9T_0.0.3" --output "$HOME/PDK130nm.zip"
-   unzip "$HOME/PDK130nm.zip" -d "$HOME/eda"
-   export FLOW_PDK_ROOT="$HOME/eda/PDK130nm"
-   ```
-
-Nếu giữ cấu trúc bộ cài ban đầu, đặt `FLOW_PDK_ROOT` trực tiếp vào thư mục được kiểm tra ở bước 2. Cấu hình này dùng Liberty TT/SS/FF, technology LEF và cell LEF, QRC, cell GDS và mô hình cell Verilog. Sai SHA-256 nghĩa là nội dung khác bộ tham chiếu.
-
-[Bản SKY130 công khai của SkyWater](https://github.com/google/skywater-pdk#license) dùng Apache 2.0 cho các tệp của dự án đó. Flow này dùng các view SCL 9T với tên và checksum đã liệt kê, gồm cả QRC.
+Các view được trích nguyên byte từ PDK130nm.zip đã kiểm chứng trên EDABK. Technology LEF giữ nguyên thông báo bản quyền và Apache 2.0. Bản văn giấy phép đi kèm nằm ở [LICENSE-Apache-2.0.txt](LICENSE-Apache-2.0.txt). [Thông báo SKY130 của SkyWater cho bộ Cadence](https://ir.skywatertechnology.com/news/news-details/2023/SkyWater-Announces-Availability-of-Cadence-Open-Source-PDK-and-Reference-Design-for-SkyWaters-130-nm-Process/default.aspx)
